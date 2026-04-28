@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import main
+from app_state import get_data_loader
 
 router = APIRouter()
 
@@ -46,11 +46,12 @@ def set_chinese_font():
 async def get_title_keywords(
     top_n: Optional[int] = Query(50, ge=10, le=200)
 ):
-    if not main.data_loader or not main.data_loader.all_videos:
+    data_loader = get_data_loader()
+    if not data_loader or not data_loader.all_videos:
         return JSONResponse(content={"error": "数据未加载"}, status_code=500)
     
     try:
-        keywords = main.data_loader.get_keywords_from_titles(top_n=top_n)
+        keywords = data_loader.get_keywords_from_titles(top_n=top_n)
     except ImportError:
         return JSONResponse(content={"error": "请安装jieba库: pip install jieba"}, status_code=500)
     
@@ -70,7 +71,8 @@ async def get_title_keywords(
 async def get_wordcloud(
     top_n: Optional[int] = Query(100, ge=50, le=500)
 ):
-    if not main.data_loader or not main.data_loader.all_videos:
+    data_loader = get_data_loader()
+    if not data_loader or not data_loader.all_videos:
         return JSONResponse(content={"error": "数据未加载"}, status_code=500)
     
     try:
@@ -79,7 +81,7 @@ async def get_wordcloud(
         return JSONResponse(content={"error": "请安装wordcloud库: pip install wordcloud"}, status_code=500)
     
     try:
-        keywords = main.data_loader.get_keywords_from_titles(top_n=top_n)
+        keywords = data_loader.get_keywords_from_titles(top_n=top_n)
     except ImportError:
         return JSONResponse(content={"error": "请安装jieba库: pip install jieba"}, status_code=500)
     
@@ -124,11 +126,12 @@ async def get_wordcloud(
 
 @router.get("/classification")
 async def get_title_classification():
-    if not main.data_loader or not main.data_loader.all_videos:
+    data_loader = get_data_loader()
+    if not data_loader or not data_loader.all_videos:
         return JSONResponse(content={"error": "数据未加载"}, status_code=500)
     
     try:
-        result = main.data_loader.classify_titles()
+        result = data_loader.classify_titles()
     except ImportError:
         return JSONResponse(content={"error": "请安装jieba库: pip install jieba"}, status_code=500)
     
@@ -136,11 +139,12 @@ async def get_title_classification():
 
 @router.get("/classification/chart")
 async def get_classification_chart():
-    if not main.data_loader or not main.data_loader.all_videos:
+    data_loader = get_data_loader()
+    if not data_loader or not data_loader.all_videos:
         return JSONResponse(content={"error": "数据未加载"}, status_code=500)
     
     try:
-        result = main.data_loader.classify_titles()
+        result = data_loader.classify_titles()
     except ImportError:
         return JSONResponse(content={"error": "请安装jieba库: pip install jieba"}, status_code=500)
     
@@ -155,10 +159,11 @@ async def get_classification_chart():
 async def get_hot_topics(
     top_n: Optional[int] = Query(20, ge=5, le=50)
 ):
-    if not main.data_loader or not main.data_loader.all_videos:
+    data_loader = get_data_loader()
+    if not data_loader or not data_loader.all_videos:
         return JSONResponse(content={"error": "数据未加载"}, status_code=500)
     
-    titles = main.data_loader.get_all_titles()
+    titles = data_loader.get_all_titles()
     
     import re
     topic_pattern = r'#([^#]+)#'

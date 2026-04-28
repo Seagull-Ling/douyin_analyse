@@ -9,24 +9,26 @@ import os
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import main
+from app_state import get_data_loader
 
 router = APIRouter()
 
 @router.get("/digg")
 async def get_digg_distribution():
-    if not main.data_loader or not main.data_loader.all_videos:
+    data_loader = get_data_loader()
+    if not data_loader or not data_loader.all_videos:
         return JSONResponse(content={"error": "数据未加载"}, status_code=500)
     
-    result = main.data_loader.get_digg_distribution()
+    result = data_loader.get_digg_distribution()
     return result
 
 @router.get("/digg/chart")
 async def get_digg_chart_data():
-    if not main.data_loader or not main.data_loader.all_videos:
+    data_loader = get_data_loader()
+    if not data_loader or not data_loader.all_videos:
         return JSONResponse(content={"error": "数据未加载"}, status_code=500)
     
-    result = main.data_loader.get_digg_distribution()
+    result = data_loader.get_digg_distribution()
     
     return {
         "labels": list(result["distribution"].keys()),
@@ -41,10 +43,11 @@ async def get_digg_chart_data():
 
 @router.get("/user-activity")
 async def get_user_activity():
-    if not main.data_loader or not main.data_loader.user_stats:
+    data_loader = get_data_loader()
+    if not data_loader or not data_loader.user_stats:
         return JSONResponse(content={"error": "数据未加载"}, status_code=500)
     
-    user_stats_list = list(main.data_loader.user_stats.values())
+    user_stats_list = list(data_loader.user_stats.values())
     
     video_count_bins = [0, 1, 3, 5, 10, 20, 50, float('inf')]
     bin_labels = ['1条', '2-3条', '4-5条', '6-10条', '11-20条', '21-50条', '50条+']
@@ -63,7 +66,7 @@ async def get_user_activity():
     return {
         "video_count_distribution": distribution,
         "total_users": len(user_stats_list),
-        "avg_videos_per_user": round(len(main.data_loader.all_videos) / len(user_stats_list), 2),
+        "avg_videos_per_user": round(len(data_loader.all_videos) / len(user_stats_list), 2),
         "max_videos_per_user": max([u["video_count"] for u in user_stats_list]),
         "top_digg_users": [
             {
@@ -77,7 +80,8 @@ async def get_user_activity():
 
 @router.get("/user-activity/chart")
 async def get_user_activity_chart():
-    if not main.data_loader or not main.data_loader.user_stats:
+    data_loader = get_data_loader()
+    if not data_loader or not data_loader.user_stats:
         return JSONResponse(content={"error": "数据未加载"}, status_code=500)
     
     activity_data = get_user_activity()

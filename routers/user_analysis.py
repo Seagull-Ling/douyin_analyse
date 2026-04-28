@@ -9,7 +9,7 @@ import os
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import main
+from app_state import get_data_loader
 
 router = APIRouter()
 
@@ -18,13 +18,14 @@ async def get_user_stats(
     limit: Optional[int] = Query(20, ge=1, le=100),
     sort_by: Optional[str] = Query("total_digg", enum=["total_digg", "total_forward", "video_count", "digg_exp"])
 ):
-    if not main.data_loader or not main.data_loader.user_stats:
+    data_loader = get_data_loader()
+    if not data_loader or not data_loader.user_stats:
         return JSONResponse(content={"error": "数据未加载"}, status_code=500)
     
-    users = main.data_loader.get_user_stats_sorted(sort_by=sort_by, limit=limit)
+    users = data_loader.get_user_stats_sorted(sort_by=sort_by, limit=limit)
     
     return {
-        "total_users": len(main.data_loader.user_stats),
+        "total_users": len(data_loader.user_stats),
         "limit": limit,
         "sort_by": sort_by,
         "users": [
@@ -49,10 +50,11 @@ async def get_user_stats_chart(
     limit: Optional[int] = Query(15, ge=5, le=30),
     sort_by: Optional[str] = Query("total_digg")
 ):
-    if not main.data_loader or not main.data_loader.user_stats:
+    data_loader = get_data_loader()
+    if not data_loader or not data_loader.user_stats:
         return JSONResponse(content={"error": "数据未加载"}, status_code=500)
     
-    users = main.data_loader.get_user_stats_sorted(sort_by=sort_by, limit=limit)
+    users = data_loader.get_user_stats_sorted(sort_by=sort_by, limit=limit)
     
     return {
         "labels": [f"用户{i+1}" for i in range(len(users))],
@@ -65,13 +67,14 @@ async def get_user_stats_chart(
 
 @router.get("/{uid}")
 async def get_user_detail(uid: str):
-    if not main.data_loader or not main.data_loader.user_stats:
+    data_loader = get_data_loader()
+    if not data_loader or not data_loader.user_stats:
         return JSONResponse(content={"error": "数据未加载"}, status_code=500)
     
-    if uid not in main.data_loader.user_stats:
+    if uid not in data_loader.user_stats:
         return JSONResponse(content={"error": "用户不存在"}, status_code=404)
     
-    user_info = main.data_loader.user_stats[uid]
+    user_info = data_loader.user_stats[uid]
     
     return {
         "uid": uid,

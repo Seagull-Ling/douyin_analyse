@@ -9,7 +9,7 @@ import os
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import main
+from app_state import get_data_loader
 
 router = APIRouter()
 
@@ -18,13 +18,14 @@ async def get_video_ranking(
     limit: Optional[int] = Query(20, ge=1, le=100),
     sort_by: Optional[str] = Query("rating")
 ):
-    if not main.data_loader or not main.data_loader.sorted_videos:
+    data_loader = get_data_loader()
+    if not data_loader or not data_loader.sorted_videos:
         return JSONResponse(content={"error": "数据未加载"}, status_code=500)
     
-    videos = main.data_loader.sorted_videos[:limit]
+    videos = data_loader.sorted_videos[:limit]
     
     return {
-        "total": len(main.data_loader.sorted_videos),
+        "total": len(data_loader.sorted_videos),
         "limit": limit,
         "videos": [
             {
@@ -45,10 +46,11 @@ async def get_video_ranking(
 async def get_ranking_chart_data(
     limit: Optional[int] = Query(20, ge=5, le=50)
 ):
-    if not main.data_loader or not main.data_loader.sorted_videos:
+    data_loader = get_data_loader()
+    if not data_loader or not data_loader.sorted_videos:
         return JSONResponse(content={"error": "数据未加载"}, status_code=500)
     
-    videos = main.data_loader.sorted_videos[:limit]
+    videos = data_loader.sorted_videos[:limit]
     
     return {
         "labels": [f"视频{i+1}" for i in range(len(videos))],
@@ -63,10 +65,11 @@ async def get_ranking_chart_data(
 
 @router.get("/rating/distribution")
 async def get_rating_distribution():
-    if not main.data_loader or not main.data_loader.all_videos:
+    data_loader = get_data_loader()
+    if not data_loader or not data_loader.all_videos:
         return JSONResponse(content={"error": "数据未加载"}, status_code=500)
     
-    ratings = [v["rating"] for v in main.data_loader.all_videos]
+    ratings = [v["rating"] for v in data_loader.all_videos]
     
     bins = [0, 100, 500, 1000, 5000, 10000, 50000, 100000, float('inf')]
     bin_labels = ['0-100', '100-500', '500-1000', '1000-5000', '5000-1万', '1万-5万', '5万-10万', '10万+']

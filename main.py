@@ -13,15 +13,14 @@ import sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from data_loader import DataLoader
+from app_state import set_data_loader, get_data_loader
 from routers import video_ranking, user_analysis, distribution, title_analysis
-
-data_loader = None
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global data_loader
     data_loader = DataLoader()
     data_loader.load_data()
+    set_data_loader(data_loader)
     print("数据加载完成！")
     yield
     print("服务关闭中...")
@@ -87,13 +86,13 @@ async def upload_file(file: UploadFile = File(...)):
         with open(save_path, "wb") as f:
             f.write(content)
         
-        global data_loader
         data_loader = DataLoader(save_path)
         data_loader.load_data()
+        set_data_loader(data_loader)
         
         return JSONResponse(content={
             "success": True,
-            "message": f"文件上传成功！共加载 {len(data_loader.all_videos)} 条数据",
+            "message": "文件上传成功！共加载 {} 条数据".format(len(data_loader.all_videos)),
             "file_path": save_path
         })
     except Exception as e:
@@ -104,6 +103,7 @@ async def upload_file(file: UploadFile = File(...)):
 
 @app.get("/api/stats")
 async def get_stats():
+    data_loader = get_data_loader()
     if data_loader and data_loader.all_videos:
         return {
             "total_videos": len(data_loader.all_videos),

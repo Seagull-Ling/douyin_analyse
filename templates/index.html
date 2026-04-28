@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+
+{% block title %}系统概览 - 抖音数据分析系统{% endblock %}
+
+{% block breadcrumb %}系统概览{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-4">📊 抖音数据分析系统</h2>
+        <p class="text-muted">基于 mrjob 模块的大数据分析平台，提供视频评分排行、用户聚合分析等多种数据洞察功能。</p>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-3 col-sm-6">
+        <div class="card stat-card bg-gradient-primary">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="stat-icon me-3">
+                        🎬
+                    </div>
+                    <div>
+                        <h3 id="total-videos" class="stat-number">0</h3>
+                        <p class="stat-label mb-0">视频总数</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="card stat-card bg-gradient-success">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="stat-icon me-3">
+                        👥
+                    </div>
+                    <div>
+                        <h3 id="total-users" class="stat-number">0</h3>
+                        <p class="stat-label mb-0">用户总数</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="card stat-card bg-gradient-warning">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="stat-icon me-3">
+                        ❤️
+                    </div>
+                    <div>
+                        <h3 id="avg-digg" class="stat-number">0</h3>
+                        <p class="stat-label mb-0">平均点赞</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="card stat-card bg-gradient-info">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="stat-icon me-3">
+                        🔄
+                    </div>
+                    <div>
+                        <h3 id="avg-forward" class="stat-number">0</h3>
+                        <p class="stat-label mb-0">平均转发</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">功能模块概览</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="card module-card h-100 border-success">
+                            <div class="card-body">
+                                <div class="d-flex align-items-start">
+                                    <div class="module-icon bg-success text-white me-3">
+                                        🎬
+                                    </div>
+                                    <div>
+                                        <h6 class="fw-bold">视频评分排行</h6>
+                                        <p class="text-muted small mb-2">对点赞数和转发数做综合权重评分 rating，按 rating 倒序找出最受欢迎的视频</p>
+                                        <a href="/video-ranking" class="btn btn-sm btn-outline-success">查看分析 →</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card module-card h-100 border-success">
+                            <div class="card-body">
+                                <div class="d-flex align-items-start">
+                                    <div class="module-icon bg-success text-white me-3">
+                                        👥
+                                    </div>
+                                    <div>
+                                        <h6 class="fw-bold">用户聚合分析</h6>
+                                        <p class="text-muted small mb-2">对同一用户的视频数据做聚合分析，统计用户视频总点赞数、总转发数、方差和期望值</p>
+                                        <a href="/user-analysis" class="btn btn-sm btn-outline-success">查看分析 →</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card module-card h-100 border-primary">
+                            <div class="card-body">
+                                <div class="d-flex align-items-start">
+                                    <div class="module-icon bg-primary text-white me-3">
+                                        🏆
+                                    </div>
+                                    <div>
+                                        <h6 class="fw-bold">热门视频排行榜</h6>
+                                        <p class="text-muted small mb-2">展示 Top10 / Top20 热门视频，表格和图表结合展示，包含柱状图、评分分布图</p>
+                                        <a href="/hot-ranking" class="btn btn-sm btn-outline-primary">查看分析 →</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card module-card h-100 border-primary">
+                            <div class="card-body">
+                                <div class="d-flex align-items-start">
+                                    <div class="module-icon bg-primary text-white me-3">
+                                        📈
+                                    </div>
+                                    <div>
+                                        <h6 class="fw-bold">用户活跃与点赞分布</h6>
+                                        <p class="text-muted small mb-2">分析用户视频点赞数的分布情况，看大部分用户的视频热度集中在哪个区间</p>
+                                        <a href="/distribution" class="btn btn-sm btn-outline-primary">查看分析 →</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card module-card h-100 border-primary">
+                            <div class="card-body">
+                                <div class="d-flex align-items-start">
+                                    <div class="module-icon bg-primary text-white me-3">
+                                        🔍
+                                    </div>
+                                    <div>
+                                        <h6 class="fw-bold">标题分析与分类</h6>
+                                        <p class="text-muted small mb-2">基于视频标题做文本分析，自动提取高频关键词，结合标题内容做分类</p>
+                                        <a href="/title-analysis" class="btn btn-sm btn-outline-primary">查看分析 →</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card module-card h-100 border-secondary">
+                            <div class="card-body">
+                                <div class="d-flex align-items-start">
+                                    <div class="module-icon bg-secondary text-white me-3">
+                                        📤
+                                    </div>
+                                    <div>
+                                        <h6 class="fw-bold">数据上传</h6>
+                                        <p class="text-muted small mb-2">上传自己的抖音数据文件进行分析，支持 JSON 格式的视频数据</p>
+                                        <a href="/upload" class="btn btn-sm btn-outline-secondary">上传数据 →</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">快速操作</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="/video-ranking" class="btn btn-success">
+                        查看视频评分排行
+                    </a>
+                    <a href="/user-analysis" class="btn btn-success">
+                        查看用户聚合分析
+                    </a>
+                    <a href="/hot-ranking" class="btn btn-primary">
+                        查看热门排行榜
+                    </a>
+                    <a href="/title-analysis" class="btn btn-primary">
+                        查看标题分析
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">关于系统</h5>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted">
+                    本系统基于 FastAPI 框架构建，将传统的 mrjob 终端脚本分析转换为可视化的 Web 应用。
+                </p>
+                <ul class="small text-muted list-unstyled mb-0">
+                    <li>• 后端：FastAPI + Python</li>
+                    <li>• 前端：Bootstrap 5 + Chart.js</li>
+                    <li>• 数据处理：mrjob 模式 + 本地缓存</li>
+                    <li>• 图表支持：Chart.js + WordCloud</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function loadStats() {
+    try {
+        const response = await fetch('/api/stats');
+        const data = await response.json();
+        
+        document.getElementById('total-videos').textContent = data.total_videos.toLocaleString();
+        document.getElementById('total-users').textContent = data.total_users.toLocaleString();
+        document.getElementById('avg-digg').textContent = data.avg_digg.toLocaleString();
+        document.getElementById('avg-forward').textContent = data.avg_forward.toLocaleString();
+        
+        document.getElementById('stats-badge').innerHTML = `
+            <span class="badge bg-success me-1">视频: ${data.total_videos.toLocaleString()}</span>
+            <span class="badge bg-info">用户: ${data.total_users.toLocaleString()}</span>
+        `;
+    } catch (error) {
+        console.error('加载统计数据失败:', error);
+        document.getElementById('stats-badge').innerHTML = `
+            <span class="badge bg-danger">数据加载失败</span>
+        `;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', loadStats);
+</script>
+{% endblock %}

@@ -34,20 +34,35 @@ class VideoParser:
         :param line:
         :return:
         """
-        video_info = json.loads(line,encoding="utf-8")
+        video_info = json.loads(line)
+        
+        uid = video_info.get("uid")
+        if uid is None and video_info.get("author"):
+            uid = video_info["author"].get("short_id") or video_info["author"].get("unique_id")
+        self.uid = uid if uid else ""
 
-        self.uid = video_info.get("uid")
-        self.aweme_id = video_info.get("aweme_id")
-        self.play_url_list = video_info["video"]["play_addr"]["url_list"]
-        self.cover_url_list = video_info["video"]["cover"]["url_list"]
-        statistics = video_info["statistics"]
-        self.digg_count = statistics["digg_count"]
+        aweme_id = video_info.get("aweme_id")
+        if aweme_id is None and video_info.get("statistics"):
+            aweme_id = video_info["statistics"].get("aweme_id")
+        self.aweme_id = aweme_id if aweme_id else ""
+
+        video_data = video_info.get("video", {})
+        play_addr = video_data.get("play_addr", {}) if isinstance(video_data, dict) else {}
+        self.play_url_list = play_addr.get("url_list", []) if isinstance(play_addr, dict) else []
+        
+        cover = video_data.get("cover", {}) if isinstance(video_data, dict) else {}
+        self.cover_url_list = cover.get("url_list", []) if isinstance(cover, dict) else []
+        
+        statistics = video_info.get("statistics", {})
+        digg_count = statistics.get("digg_count", 0)
+        self.digg_count = digg_count if digg_count else 0
+        
         forward_count = statistics.get("forward_count")
         if forward_count is not None:
             self.forward_count = forward_count
         else:
-            # print(statistics.get("share_count"))
-            self.forward_count = statistics.get("share_count")
+            share_count = statistics.get("share_count", 0)
+            self.forward_count = share_count if share_count else 0
 
         self.title = video_info.get("desc")
         self.create_time = video_info.get("create_time")

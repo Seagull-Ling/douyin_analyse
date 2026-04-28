@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+
+{% block title %}数据上传 - 抖音数据分析系统{% endblock %}
+
+{% block breadcrumb %}数据管理 > 数据上传{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-2">📤 数据上传</h2>
+        <p class="text-muted">上传您自己的抖音数据文件进行分析，支持 JSON 格式的视频数据。</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">上传数据文件</h5>
+            </div>
+            <div class="card-body">
+                <form id="upload-form">
+                    <div class="mb-4">
+                        <label for="file-input" class="form-label">选择数据文件</label>
+                        <input type="file" class="form-control" id="file-input" accept=".json,application/json" required>
+                        <div class="form-text">
+                            支持 .json 格式的文件。每行一条视频数据 JSON。
+                        </div>
+                    </div>
+                    
+                    <div id="upload-area" class="border-2 border-dashed rounded p-5 text-center mb-4" 
+                         style="border-color: #dee2e6; background-color: #f8f9fa; cursor: pointer;">
+                        <div class="mb-3">
+                            <span style="font-size: 3rem;">📁</span>
+                        </div>
+                        <h6 class="mb-1">拖拽文件到此处上传</h6>
+                        <p class="text-muted mb-0">或点击上方按钮选择文件</p>
+                    </div>
+                    
+                    <div id="file-info" style="display: none;" class="alert alert-info mb-4">
+                        <strong>已选择文件:</strong> <span id="selected-filename"></span>
+                        <span class="ms-2 text-muted">(<span id="file-size"></span> KB)</span>
+                    </div>
+                    
+                    <div id="upload-progress" style="display: none;" class="mb-4">
+                        <div class="progress">
+                            <div id="progress-bar" class="progress-bar progress-bar-striped progress-bar-animated" 
+                                 role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                                上传中...
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="upload-result" style="display: none;" class="mb-4"></div>
+                    
+                    <button type="submit" class="btn btn-primary w-100" id="upload-btn">
+                        📤 上传并分析
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">数据格式说明</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-3">上传的 JSON 文件每行应包含一个视频数据对象，以下是必要的字段：</p>
+                
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered">
+                        <thead class="table-light">
+                            <tr>
+                                <th>字段</th>
+                                <th>类型</th>
+                                <th>说明</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>uid</code></td>
+                                <td>字符串</td>
+                                <td>用户ID</td>
+                            </tr>
+                            <tr>
+                                <td><code>aweme_id</code></td>
+                                <td>字符串</td>
+                                <td>视频ID</td>
+                            </tr>
+                            <tr>
+                                <td><code>statistics</code></td>
+                                <td>对象</td>
+                                <td>统计数据</td>
+                            </tr>
+                            <tr>
+                                <td><code>statistics.digg_count</code></td>
+                                <td>数字/字符串</td>
+                                <td>点赞数（支持 "10w" 格式）</td>
+                            </tr>
+                            <tr>
+                                <td><code>statistics.forward_count</code></td>
+                                <td>数字</td>
+                                <td>转发数</td>
+                            </tr>
+                            <tr>
+                                <td><code>statistics.share_count</code></td>
+                                <td>数字</td>
+                                <td>分享数（替代 forward_count）</td>
+                            </tr>
+                            <tr>
+                                <td><code>video</code></td>
+                                <td>对象</td>
+                                <td>视频信息</td>
+                            </tr>
+                            <tr>
+                                <td><code>video.play_addr.url_list</code></td>
+                                <td>数组</td>
+                                <td>播放地址列表</td>
+                            </tr>
+                            <tr>
+                                <td><code>video.cover.url_list</code></td>
+                                <td>数组</td>
+                                <td>封面地址列表</td>
+                            </tr>
+                            <tr>
+                                <td><code>desc</code></td>
+                                <td>字符串</td>
+                                <td>视频标题/描述</td>
+                            </tr>
+                            <tr>
+                                <td><code>create_time</code></td>
+                                <td>字符串</td>
+                                <td>创建时间（可选）</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">示例数据</h5>
+            </div>
+            <div class="card-body">
+                <pre class="mb-0" style="font-size: 0.75rem; max-height: 200px; overflow-y: auto;"><code>{
+  "uid": "123456789",
+  "aweme_id": "987654321",
+  "desc": "这是一个测试视频 #测试#",
+  "create_time": "1600000000",
+  "statistics": {
+    "digg_count": 10000,
+    "forward_count": 500,
+    "share_count": 500
+  },
+  "video": {
+    "play_addr": {
+      "url_list": [
+        "https://example.com/video.mp4"
+      ]
+    },
+    "cover": {
+      "url_list": [
+        "https://example.com/cover.jpg"
+      ]
+    }
+  }
+}</code></pre>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const fileInput = document.getElementById('file-input');
+const uploadArea = document.getElementById('upload-area');
+const fileInfo = document.getElementById('file-info');
+const selectedFilename = document.getElementById('selected-filename');
+const fileSize = document.getElementById('file-size');
+const uploadProgress = document.getElementById('upload-progress');
+const progressBar = document.getElementById('progress-bar');
+const uploadResult = document.getElementById('upload-result');
+const uploadBtn = document.getElementById('upload-btn');
+
+uploadArea.addEventListener('click', () => {
+    fileInput.click();
+});
+
+uploadArea.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    uploadArea.style.borderColor = '#0d6efd';
+    uploadArea.style.backgroundColor = '#e7f1ff';
+});
+
+uploadArea.addEventListener('dragleave', (e) => {
+    e.preventDefault();
+    uploadArea.style.borderColor = '#dee2e6';
+    uploadArea.style.backgroundColor = '#f8f9fa';
+});
+
+uploadArea.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadArea.style.borderColor = '#dee2e6';
+    uploadArea.style.backgroundColor = '#f8f9fa';
+    
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+        fileInput.files = files;
+        handleFileSelect(files[0]);
+    }
+});
+
+fileInput.addEventListener('change', (e) => {
+    if (e.target.files.length > 0) {
+        handleFileSelect(e.target.files[0]);
+    }
+});
+
+function handleFileSelect(file) {
+    selectedFilename.textContent = file.name;
+    fileSize.textContent = (file.size / 1024).toFixed(2);
+    fileInfo.style.display = 'block';
+    uploadResult.style.display = 'none';
+}
+
+document.getElementById('upload-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const file = fileInput.files[0];
+    if (!file) {
+        alert('请选择一个文件');
+        return;
+    }
+    
+    uploadBtn.disabled = true;
+    uploadBtn.textContent = '📤 上传中...';
+    uploadProgress.style.display = 'block';
+    progressBar.style.width = '0%';
+    progressBar.textContent = '0%';
+    
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    try {
+        progressBar.style.width = '30%';
+        progressBar.textContent = '30%';
+        
+        const response = await fetch('/api/upload', {
+            method: 'POST',
+            body: formData
+        });
+        
+        progressBar.style.width = '80%';
+        progressBar.textContent = '80%';
+        
+        const result = await response.json();
+        
+        progressBar.style.width = '100%';
+        progressBar.textContent = '100%';
+        
+        if (result.success) {
+            uploadResult.style.display = 'block';
+            uploadResult.innerHTML = `
+                <div class="alert alert-success">
+                    <h6 class="alert-heading">✅ 上传成功！</h6>
+                    <p class="mb-1">${result.message}</p>
+                    <hr>
+                    <p class="mb-0">
+                        <a href="/" class="btn btn-sm btn-primary">返回首页</a>
+                        <a href="/video-ranking" class="btn btn-sm btn-success ms-2">查看视频排行</a>
+                        <a href="/user-analysis" class="btn btn-sm btn-info ms-2">查看用户分析</a>
+                    </p>
+                </div>
+            `;
+        } else {
+            throw new Error(result.message);
+        }
+        
+    } catch (error) {
+        uploadResult.style.display = 'block';
+        uploadResult.innerHTML = `
+            <div class="alert alert-danger">
+                <h6 class="alert-heading">❌ 上传失败</h6>
+                <p class="mb-0">${error.message}</p>
+            </div>
+        `;
+    } finally {
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = '📤 上传并分析';
+    }
+});
+</script>
+{% endblock %}

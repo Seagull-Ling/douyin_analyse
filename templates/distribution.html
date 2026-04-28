@@ -1,0 +1,378 @@
+{% extends "base.html" %}
+
+{% block title %}用户活跃与点赞分布 - 抖音数据分析系统{% endblock %}
+
+{% block breadcrumb %}新增功能 > 用户活跃与点赞分布{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-2">📈 用户活跃与点赞分布</h2>
+        <p class="text-muted">分析用户视频点赞数的分布情况，看大部分用户的视频热度集中在哪个区间。</p>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card bg-gradient-primary">
+            <div class="card-body text-center">
+                <h3 id="total-videos" class="stat-number">0</h3>
+                <p class="stat-label mb-0">视频总数</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card bg-gradient-success">
+            <div class="card-body text-center">
+                <h3 id="min-digg" class="stat-number">0</h3>
+                <p class="stat-label mb-0">最小点赞数</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card bg-gradient-warning">
+            <div class="card-body text-center">
+                <h3 id="max-digg" class="stat-number">0</h3>
+                <p class="stat-label mb-0">最大点赞数</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card bg-gradient-info">
+            <div class="card-body text-center">
+                <h3 id="median-digg" class="stat-number">0</h3>
+                <p class="stat-label mb-0">中位数点赞</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-8">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="card-title mb-0">点赞数区间分布</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="digg-distribution-chart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="card-title mb-0">点赞分布占比</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="digg-pie-chart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-8">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="card-title mb-0">用户活跃度分布（按视频数量）</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="user-activity-chart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Top 10 高活跃用户</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="top-users-chart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">分布详细数据</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>点赞区间</th>
+                                <th>视频数量</th>
+                                <th>占比</th>
+                            </tr>
+                        </thead>
+                        <tbody id="distribution-table-body">
+                            <tr>
+                                <td colspan="3" class="text-center text-muted py-4">
+                                    加载中...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let diggDistributionChart = null;
+let diggPieChart = null;
+let userActivityChart = null;
+let topUsersChart = null;
+
+async function loadDistributionData() {
+    try {
+        const diggResponse = await fetch('/api/distribution/digg/chart');
+        const diggData = await diggResponse.json();
+        
+        document.getElementById('total-videos').textContent = diggData.stats.total.toLocaleString();
+        document.getElementById('min-digg').textContent = diggData.stats.min.toLocaleString();
+        document.getElementById('max-digg').textContent = diggData.stats.max.toLocaleString();
+        document.getElementById('median-digg').textContent = diggData.stats.median.toLocaleString();
+        
+        renderDiggDistributionChart(diggData);
+        renderDiggPieChart(diggData);
+        
+        const activityResponse = await fetch('/api/distribution/user-activity/chart');
+        const activityData = await activityResponse.json();
+        
+        renderUserActivityChart(activityData);
+        renderTopUsersChart(activityData);
+        
+        updateDistributionTable(diggData);
+        
+    } catch (error) {
+        console.error('加载分布数据失败:', error);
+    }
+}
+
+function renderDiggDistributionChart(data) {
+    const ctx = document.getElementById('digg-distribution-chart').getContext('2d');
+    
+    if (diggDistributionChart) {
+        diggDistributionChart.destroy();
+    }
+    
+    diggDistributionChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: data.labels,
+            datasets: [{
+                label: '视频数量',
+                data: data.counts,
+                backgroundColor: 'rgba(54, 162, 235, 0.7)',
+                borderColor: 'rgba(54, 162, 235, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                title: {
+                    display: true,
+                    text: '各点赞区间视频数量分布'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: '视频数量'
+                    }
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: '点赞数区间'
+                    }
+                }
+            }
+        }
+    });
+}
+
+function renderDiggPieChart(data) {
+    const ctx = document.getElementById('digg-pie-chart').getContext('2d');
+    
+    if (diggPieChart) {
+        diggPieChart.destroy();
+    }
+    
+    const colors = [
+        'rgba(255, 99, 132, 0.7)',
+        'rgba(54, 162, 235, 0.7)',
+        'rgba(255, 206, 86, 0.7)',
+        'rgba(75, 192, 192, 0.7)',
+        'rgba(153, 102, 255, 0.7)',
+        'rgba(255, 159, 64, 0.7)',
+        'rgba(199, 199, 199, 0.7)',
+        'rgba(83, 102, 255, 0.7)',
+        'rgba(255, 99, 255, 0.7)'
+    ];
+    
+    diggPieChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: data.labels,
+            datasets: [{
+                data: data.counts,
+                backgroundColor: colors.slice(0, data.labels.length),
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'right',
+                    labels: {
+                        boxWidth: 10,
+                        font: {
+                            size: 10
+                        }
+                    }
+                },
+                title: {
+                    display: true,
+                    text: '点赞分布占比'
+                }
+            }
+        }
+    });
+}
+
+function renderUserActivityChart(data) {
+    const ctx = document.getElementById('user-activity-chart').getContext('2d');
+    
+    if (userActivityChart) {
+        userActivityChart.destroy();
+    }
+    
+    userActivityChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: data.video_count_labels,
+            datasets: [{
+                label: '用户数量',
+                data: data.video_count_values,
+                backgroundColor: 'rgba(75, 192, 192, 0.7)',
+                borderColor: 'rgba(75, 192, 192, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                title: {
+                    display: true,
+                    text: '用户发布视频数量分布'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: '用户数量'
+                    }
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: '发布视频数量'
+                    }
+                }
+            }
+        }
+    });
+}
+
+function renderTopUsersChart(data) {
+    const ctx = document.getElementById('top-users-chart').getContext('2d');
+    
+    if (topUsersChart) {
+        topUsersChart.destroy();
+    }
+    
+    topUsersChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: data.top_digg_labels,
+            datasets: [{
+                label: '总点赞数',
+                data: data.top_digg_values,
+                backgroundColor: 'rgba(255, 159, 64, 0.7)',
+                borderColor: 'rgba(255, 159, 64, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                title: {
+                    display: true,
+                    text: 'Top 10 高点赞用户'
+                }
+            },
+            scales: {
+                x: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+function updateDistributionTable(data) {
+    const tbody = document.getElementById('distribution-table-body');
+    const total = data.stats.total;
+    
+    tbody.innerHTML = data.labels.map((label, index) => {
+        const count = data.counts[index];
+        const percentage = total > 0 ? (count / total * 100).toFixed(2) : 0;
+        
+        return `
+            <tr>
+                <td><strong>${label}</strong></td>
+                <td>${count.toLocaleString()}</td>
+                <td>
+                    <div class="progress" style="height: 20px;">
+                        <div class="progress-bar" role="progressbar" style="width: ${percentage}%;" aria-valuenow="${percentage}" aria-valuemin="0" aria-valuemax="100">
+                            ${percentage}%
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+document.addEventListener('DOMContentLoaded', loadDistributionData);
+</script>
+{% endblock %}

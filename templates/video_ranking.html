@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}视频评分排行 - 抖音数据分析系统{% endblock %}
+
+{% block breadcrumb %}核心功能 > 视频评分排行{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-2">🎬 视频评分排行</h2>
+        <p class="text-muted">对点赞数和转发数做综合权重评分 rating，按 rating 倒序找出最受欢迎的视频。</p>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="card-subtitle mb-2 text-muted">评分计算方式</h6>
+                <div class="d-flex align-items-center">
+                    <div class="me-3">
+                        <strong>❤️ 点赞权重:</strong> 60%
+                    </div>
+                </div>
+                <div class="d-flex align-items-center mt-1">
+                    <div class="me-3">
+                        <strong>🔄 转发权重:</strong> 40%
+                    </div>
+                </div>
+                <hr>
+                <p class="small text-muted mb-0">
+                    rating = digg_count × 0.6 + forward_count × 0.4
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="card-subtitle mb-2 text-muted">显示数量</h6>
+                <select id="limit-select" class="form-select">
+                    <option value="20" selected>Top 20</option>
+                    <option value="50">Top 50</option>
+                    <option value="100">Top 100</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="card-subtitle mb-2 text-muted">操作</h6>
+                <button id="refresh-btn" class="btn btn-primary me-2">
+                    🔄 刷新数据
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">热门视频列表（按 Rating 排行）</h5>
+                <span id="total-count" class="badge bg-secondary">加载中...</span>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>排名</th>
+                                <th>视频ID</th>
+                                <th>用户ID</th>
+                                <th>标题</th>
+                                <th>点赞数</th>
+                                <th>转发数</th>
+                                <th>评分 Rating</th>
+                            </tr>
+                        </thead>
+                        <tbody id="video-table-body">
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    加载中...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentLimit = 20;
+
+async function loadVideoRanking() {
+    const tbody = document.getElementById('video-table-body');
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">加载中...</td></tr>';
+    
+    try {
+        const response = await fetch(`/api/video/ranking?limit=${currentLimit}`);
+        const data = await response.json();
+        
+        document.getElementById('total-count').textContent = `共 ${data.total} 条视频`;
+        
+        if (data.videos && data.videos.length > 0) {
+            tbody.innerHTML = data.videos.map((video, index) => `
+                <tr>
+                    <td>
+                        <span class="badge ${index < 3 ? 'bg-warning' : 'bg-secondary'}">
+                            ${video.rank}
+                        </span>
+                    </td>
+                    <td><code>${video.aweme_id}</code></td>
+                    <td><code>${video.uid}</code></td>
+                    <td style="max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${video.title}">
+                        ${video.title}
+                    </td>
+                    <td>
+                        <span class="text-danger">❤️ ${video.digg_count.toLocaleString()}</span>
+                    </td>
+                    <td>
+                        <span class="text-info">🔄 ${video.forward_count.toLocaleString()}</span>
+                    </td>
+                    <td>
+                        <strong class="text-primary">${video.rating.toLocaleString()}</strong>
+                    </td>
+                </tr>
+            `).join('');
+        } else {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">暂无数据</td></tr>';
+        }
+    } catch (error) {
+        console.error('加载视频排行失败:', error);
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-4">加载失败，请重试</td></tr>';
+    }
+}
+
+document.getElementById('limit-select').addEventListener('change', function() {
+    currentLimit = parseInt(this.value);
+    loadVideoRanking();
+});
+
+document.getElementById('refresh-btn').addEventListener('click', loadVideoRanking);
+
+document.addEventListener('DOMContentLoaded', loadVideoRanking);
+</script>
+{% endblock %}

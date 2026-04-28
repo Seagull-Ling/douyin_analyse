@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+
+{% block title %}热门视频排行榜 - 抖音数据分析系统{% endblock %}
+
+{% block breadcrumb %}新增功能 > 热门视频排行榜{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-2">🏆 热门视频排行榜</h2>
+        <p class="text-muted">展示 Top10 / Top20 热门视频，把 rating 排行结果做成表格和图表结合的方式。</p>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="card-subtitle mb-2 text-muted">排行榜数量</h6>
+                <select id="top-select" class="form-select">
+                    <option value="10">Top 10</option>
+                    <option value="20" selected>Top 20</option>
+                    <option value="30">Top 30</option>
+                    <option value="50">Top 50</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="card-subtitle mb-2 text-muted">图表类型</h6>
+                <select id="chart-type" class="form-select">
+                    <option value="bar" selected>柱状图</option>
+                    <option value="line">折线图</option>
+                    <option value="radar">雷达图</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="card-subtitle mb-2 text-muted">显示数据</h6>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" id="show-rating" checked>
+                    <label class="form-check-label" for="show-rating">评分</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" id="show-digg" checked>
+                    <label class="form-check-label" for="show-digg">点赞</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" id="show-forward" checked>
+                    <label class="form-check-label" for="show-forward">转发</label>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="card-subtitle mb-2 text-muted">操作</h6>
+                <button id="refresh-btn" class="btn btn-primary w-100">
+                    🔄 刷新
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-8">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="card-title mb-0">热门视频评分对比图</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="ranking-chart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="card-title mb-0">评分分布图</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="distribution-chart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">热门视频详细排行榜</h5>
+                <span id="total-count" class="badge bg-secondary">加载中...</span>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>排名</th>
+                                <th>视频ID</th>
+                                <th>标题</th>
+                                <th>点赞数</th>
+                                <th>转发数</th>
+                                <th>评分</th>
+                                <th>封面</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ranking-table-body">
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    加载中...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentTop = 20;
+let rankingChart = null;
+let distributionChart = null;
+
+async function loadHotRanking() {
+    const tbody = document.getElementById('ranking-table-body');
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">加载中...</td></tr>';
+    
+    try {
+        const response = await fetch(`/api/video/ranking/chart?limit=${currentTop}`);
+        const data = await response.json();
+        
+        const rankingResponse = await fetch(`/api/video/ranking?limit=${currentTop}`);
+        const rankingData = await rankingResponse.json();
+        
+        document.getElementById('total-count').textContent = `共 ${rankingData.total} 条视频`;
+        
+        renderRankingChart(data);
+        renderDistributionChart();
+        
+        if (rankingData.videos && rankingData.videos.length > 0) {
+            tbody.innerHTML = rankingData.videos.map((video, index) => `
+                <tr>
+                    <td>
+                        <span class="badge ${index === 0 ? 'bg-danger' : index === 1 ? 'bg-warning' : index === 2 ? 'bg-info' : 'bg-secondary'} fs-6">
+                            ${video.rank}
+                        </span>
+                    </td>
+                    <td><code>${video.aweme_id}</code></td>
+                    <td style="max-width: 400px;">
+                        ${video.title}
+                    </td>
+                    <td>
+                        <span class="text-danger">❤️ ${video.digg_count.toLocaleString()}</span>
+                    </td>
+                    <td>
+                        <span class="text-info">🔄 ${video.forward_count.toLocaleString()}</span>
+                    </td>
+                    <td>
+                        <strong class="text-primary">${video.rating.toLocaleString()}</strong>
+                    </td>
+                    <td>
+                        ${video.cover_url ? `<img src="${video.cover_url}" alt="封面" style="width: 60px; height: 40px; object-fit: cover;" onerror="this.style.display='none'">` : '-'}
+                    </td>
+                </tr>
+            `).join('');
+        } else {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">暂无数据</td></tr>';
+        }
+    } catch (error) {
+        console.error('加载热门排行失败:', error);
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-4">加载失败，请重试</td></tr>';
+    }
+}
+
+function renderRankingChart(data) {
+    const ctx = document.getElementById('ranking-chart').getContext('2d');
+    
+    if (rankingChart) {
+        rankingChart.destroy();
+    }
+    
+    const showRating = document.getElementById('show-rating').checked;
+    const showDigg = document.getElementById('show-digg').checked;
+    const showForward = document.getElementById('show-forward').checked;
+    
+    const datasets = [];
+    
+    if (showRating) {
+        datasets.push({
+            label: '评分 Rating',
+            data: data.ratings,
+            backgroundColor: 'rgba(54, 162, 235, 0.7)',
+            borderColor: 'rgba(54, 162, 235, 1)',
+            borderWidth: 1,
+            yAxisID: 'y'
+        });
+    }
+    
+    if (showDigg) {
+        datasets.push({
+            label: '点赞数',
+            data: data.digg_counts,
+            backgroundColor: 'rgba(255, 99, 132, 0.7)',
+            borderColor: 'rgba(255, 99, 132, 1)',
+            borderWidth: 1,
+            yAxisID: 'y1'
+        });
+    }
+    
+    if (showForward) {
+        datasets.push({
+            label: '转发数',
+            data: data.forward_counts,
+            backgroundColor: 'rgba(75, 192, 192, 0.7)',
+            borderColor: 'rgba(75, 192, 192, 1)',
+            borderWidth: 1,
+            yAxisID: 'y1'
+        });
+    }
+    
+    const chartType = document.getElementById('chart-type').value;
+    
+    rankingChart = new Chart(ctx, {
+        type: chartType === 'radar' ? 'radar' : chartType,
+        data: {
+            labels: data.titles,
+            datasets: datasets
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top',
+                },
+                title: {
+                    display: true,
+                    text: `Top ${currentTop} 热门视频数据对比`
+                }
+            },
+            scales: chartType === 'radar' ? {} : {
+                y: {
+                    type: 'linear',
+                    display: true,
+                    position: 'left',
+                    title: {
+                        display: true,
+                        text: '评分'
+                    }
+                },
+                y1: {
+                    type: 'linear',
+                    display: true,
+                    position: 'right',
+                    title: {
+                        display: true,
+                        text: '数量'
+                    },
+                    grid: {
+                        drawOnChartArea: false
+                    }
+                }
+            }
+        }
+    });
+}
+
+async function renderDistributionChart() {
+    const ctx = document.getElementById('distribution-chart').getContext('2d');
+    
+    if (distributionChart) {
+        distributionChart.destroy();
+    }
+    
+    try {
+        const response = await fetch('/api/video/rating/distribution');
+        const data = await response.json();
+        
+        distributionChart = new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: Object.keys(data.distribution),
+                datasets: [{
+                    data: Object.values(data.distribution),
+                    backgroundColor: [
+                        'rgba(255, 99, 132, 0.7)',
+                        'rgba(54, 162, 235, 0.7)',
+                        'rgba(255, 206, 86, 0.7)',
+                        'rgba(75, 192, 192, 0.7)',
+                        'rgba(153, 102, 255, 0.7)',
+                        'rgba(255, 159, 64, 0.7)',
+                        'rgba(199, 199, 199, 0.7)',
+                        'rgba(83, 102, 255, 0.7)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                    },
+                    title: {
+                        display: true,
+                        text: '评分区间分布'
+                    }
+                }
+            }
+        });
+    } catch (error) {
+        console.error('加载分布图表失败:', error);
+    }
+}
+
+document.getElementById('top-select').addEventListener('change', function() {
+    currentTop = parseInt(this.value);
+    loadHotRanking();
+});
+
+document.getElementById('chart-type').addEventListener('change', loadHotRanking);
+document.getElementById('show-rating').addEventListener('change', loadHotRanking);
+document.getElementById('show-digg').addEventListener('change', loadHotRanking);
+document.getElementById('show-forward').addEventListener('change', loadHotRanking);
+document.getElementById('refresh-btn').addEventListener('click', loadHotRanking);
+
+document.addEventListener('DOMContentLoaded', loadHotRanking);
+</script>
+{% endblock %}

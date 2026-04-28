@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}用户聚合分析 - 抖音数据分析系统{% endblock %}
+
+{% block breadcrumb %}核心功能 > 用户聚合分析{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-2">👥 用户聚合分析</h2>
+        <p class="text-muted">对同一用户的视频数据做聚合分析，统计用户视频总点赞数、总转发数、方差和期望值。</p>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="card-subtitle mb-2 text-muted">排序方式</h6>
+                <select id="sort-select" class="form-select">
+                    <option value="total_digg" selected>按总点赞数</option>
+                    <option value="total_forward">按总转发数</option>
+                    <option value="video_count">按视频数量</option>
+                    <option value="digg_exp">按点赞期望值</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="card-subtitle mb-2 text-muted">显示数量</h6>
+                <select id="limit-select" class="form-select">
+                    <option value="20" selected>Top 20</option>
+                    <option value="50">Top 50</option>
+                    <option value="100">Top 100</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="card-subtitle mb-2 text-muted">统计指标说明</h6>
+                <div class="small text-muted">
+                    <p class="mb-1"><strong>方差:</strong> 数据离散程度</p>
+                    <p class="mb-1"><strong>期望:</strong> 平均值预期</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="card-subtitle mb-2 text-muted">操作</h6>
+                <button id="refresh-btn" class="btn btn-primary me-2">
+                    🔄 刷新数据
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">用户统计列表</h5>
+                <span id="total-count" class="badge bg-secondary">加载中...</span>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>排名</th>
+                                <th>用户ID</th>
+                                <th>视频数量</th>
+                                <th>总点赞数</th>
+                                <th>总转发数</th>
+                                <th>平均点赞/视频</th>
+                                <th>点赞方差</th>
+                                <th>转发方差</th>
+                                <th>点赞期望</th>
+                                <th>转发期望</th>
+                            </tr>
+                        </thead>
+                        <tbody id="user-table-body">
+                            <tr>
+                                <td colspan="10" class="text-center text-muted py-4">
+                                    加载中...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentSort = 'total_digg';
+let currentLimit = 20;
+
+async function loadUserAnalysis() {
+    const tbody = document.getElementById('user-table-body');
+    tbody.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-4">加载中...</td></tr>';
+    
+    try {
+        const response = await fetch(`/api/user/stats?sort_by=${currentSort}&limit=${currentLimit}`);
+        const data = await response.json();
+        
+        document.getElementById('total-count').textContent = `共 ${data.total_users} 个用户`;
+        
+        if (data.users && data.users.length > 0) {
+            tbody.innerHTML = data.users.map((user, index) => `
+                <tr>
+                    <td>
+                        <span class="badge ${index < 3 ? 'bg-warning' : 'bg-secondary'}">
+                            ${user.rank}
+                        </span>
+                    </td>
+                    <td><code>${user.uid}</code></td>
+                    <td>${user.video_count}</td>
+                    <td>
+                        <span class="text-danger">❤️ ${user.total_digg.toLocaleString()}</span>
+                    </td>
+                    <td>
+                        <span class="text-info">🔄 ${user.total_forward.toLocaleString()}</span>
+                    </td>
+                    <td>${user.avg_digg_per_video.toLocaleString()}</td>
+                    <td>${user.digg_variance.toLocaleString()}</td>
+                    <td>${user.forward_variance.toLocaleString()}</td>
+                    <td>${user.digg_exp.toLocaleString()}</td>
+                    <td>${user.forward_exp.toLocaleString()}</td>
+                </tr>
+            `).join('');
+        } else {
+            tbody.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-4">暂无数据</td></tr>';
+        }
+    } catch (error) {
+        console.error('加载用户分析失败:', error);
+        tbody.innerHTML = '<tr><td colspan="10" class="text-center text-danger py-4">加载失败，请重试</td></tr>';
+    }
+}
+
+document.getElementById('sort-select').addEventListener('change', function() {
+    currentSort = this.value;
+    loadUserAnalysis();
+});
+
+document.getElementById('limit-select').addEventListener('change', function() {
+    currentLimit = parseInt(this.value);
+    loadUserAnalysis();
+});
+
+document.getElementById('refresh-btn').addEventListener('click', loadUserAnalysis);
+
+document.addEventListener('DOMContentLoaded', loadUserAnalysis);
+</script>
+{% endblock %}

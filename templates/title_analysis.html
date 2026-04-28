@@ -1,0 +1,575 @@
+{% extends "base.html" %}
+
+{% block title %}标题分析与分类 - 抖音数据分析系统{% endblock %}
+
+{% block breadcrumb %}新增功能 > 标题分析与分类{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-2">🔍 标题分析与自动分类</h2>
+        <p class="text-muted">基于视频标题做文本分析，自动提取高频关键词，并结合标题内容做分类。</p>
+    </div>
+</div>
+
+<ul class="nav nav-tabs mb-4" id="analysisTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="wordcloud-tab" data-bs-toggle="tab" data-bs-target="#wordcloud" type="button" role="tab" aria-controls="wordcloud" aria-selected="true">
+            🗂️ 词云图
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="keywords-tab" data-bs-toggle="tab" data-bs-target="#keywords" type="button" role="tab" aria-controls="keywords" aria-selected="false">
+            🔤 高频关键词
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="topics-tab" data-bs-toggle="tab" data-bs-target="#topics" type="button" role="tab" aria-controls="topics" aria-selected="false">
+            🔥 热门话题
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="classification-tab" data-bs-toggle="tab" data-bs-target="#classification" type="button" role="tab" aria-controls="classification" aria-selected="false">
+            🏷️ 自动分类
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="analysisTabsContent">
+    <div class="tab-pane fade show active" id="wordcloud" role="tabpanel" aria-labelledby="wordcloud-tab">
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">标题关键词词云图</h5>
+                        <div class="d-flex align-items-center">
+                            <label class="me-2 mb-0">词数:</label>
+                            <select id="wordcloud-topn" class="form-select form-select-sm w-auto me-2">
+                                <option value="50">50</option>
+                                <option value="100" selected>100</option>
+                                <option value="200">200</option>
+                            </select>
+                            <button id="refresh-wordcloud" class="btn btn-sm btn-primary">
+                                🔄 刷新
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body text-center">
+                        <div id="wordcloud-loading" class="py-5">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">加载中...</span>
+                            </div>
+                            <p class="text-muted mt-3">正在生成词云图，请稍候...</p>
+                        </div>
+                        <div id="wordcloud-container" style="display: none;">
+                            <img id="wordcloud-image" class="img-fluid" alt="词云图" style="max-height: 500px;">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="keywords" role="tabpanel" aria-labelledby="keywords-tab">
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <div class="card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">高频关键词 Top 50</h5>
+                        <select id="keywords-topn" class="form-select form-select-sm w-auto">
+                            <option value="20">Top 20</option>
+                            <option value="50" selected>Top 50</option>
+                            <option value="100">Top 100</option>
+                        </select>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="keywords-chart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">关键词列表</h5>
+                    </div>
+                    <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                        <div id="keywords-list" class="list-group list-group-flush">
+                            <div class="text-center text-muted py-3">加载中...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="topics" role="tabpanel" aria-labelledby="topics-tab">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">热门话题排行（#话题# 形式）</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="topics-chart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">热门话题列表</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="topics-list" class="mb-3">
+                            <div class="text-center text-muted py-3">加载中...</div>
+                        </div>
+                        <div class="text-muted small">
+                            <p class="mb-1">话题统计说明:</p>
+                            <ul class="mb-0">
+                                <li>统计标题中包含 #话题# 形式的内容</li>
+                                <li>按出现次数从高到低排序</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="classification" role="tabpanel" aria-labelledby="classification-tab">
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">标题分类分布</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="classification-chart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">分类结果统计</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="classification-stats">
+                            <div class="text-center text-muted py-3">加载中...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">分类规则说明</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3 col-sm-6 mb-3">
+                                <div class="card border-info">
+                                    <div class="card-body p-3">
+                                        <h6 class="text-info">🍜 美食</h6>
+                                        <p class="small text-muted mb-0">吃、美食、做饭、菜谱、好吃、探店、火锅、烧烤、奶茶、咖啡、蛋糕、甜点</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-sm-6 mb-3">
+                                <div class="card border-info">
+                                    <div class="card-body p-3">
+                                        <h6 class="text-info">🎵 音乐</h6>
+                                        <p class="small text-muted mb-0">唱歌、音乐、歌曲、翻唱、原唱、舞蹈、跳舞、DJ、演唱会、歌手、乐队</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-sm-6 mb-3">
+                                <div class="card border-info">
+                                    <div class="card-body p-3">
+                                        <h6 class="text-info">📝 生活日常</h6>
+                                        <p class="small text-muted mb-0">日常、vlog、生活、记录、分享、日常vlog、我的一天、生活记录</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-sm-6 mb-3">
+                                <div class="card border-info">
+                                    <div class="card-body p-3">
+                                        <h6 class="text-info">🎮 游戏</h6>
+                                        <p class="small text-muted mb-0">游戏、王者、荣耀、吃鸡、英雄联盟、LOL、手游、电竞、主播、直播</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-sm-6 mb-3">
+                                <div class="card border-info">
+                                    <div class="card-body p-3">
+                                        <h6 class="text-info">💄 美妆时尚</h6>
+                                        <p class="small text-muted mb-0">化妆、美妆、护肤、穿搭、时尚、口红、眼影、面膜、美容、美甲</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-sm-6 mb-3">
+                                <div class="card border-info">
+                                    <div class="card-body p-3">
+                                        <h6 class="text-info">😂 搞笑</h6>
+                                        <p class="small text-muted mb-0">搞笑、哈哈、笑死、沙雕、搞笑视频、恶搞、段子、幽默</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-sm-6 mb-3">
+                                <div class="card border-info">
+                                    <div class="card-body p-3">
+                                        <h6 class="text-info">🐱 宠物</h6>
+                                        <p class="small text-muted mb-0">宠物、猫、狗、猫咪、狗狗、萌宠、铲屎官、小猫、小狗</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-sm-6 mb-3">
+                                <div class="card border-info">
+                                    <div class="card-body p-3">
+                                        <h6 class="text-info">👶 育儿亲子</h6>
+                                        <p class="small text-muted mb-0">宝宝、孩子、妈妈、育儿、亲子、孕期、早教、婴儿、萌娃</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-sm-6 mb-3">
+                                <div class="card border-info">
+                                    <div class="card-body p-3">
+                                        <h6 class="text-info">🚗 汽车</h6>
+                                        <p class="small text-muted mb-0">汽车、车、开车、驾校、考驾照、买车、二手车、豪车、跑车</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-sm-6 mb-3">
+                                <div class="card border-info">
+                                    <div class="card-body p-3">
+                                        <h6 class="text-info">📱 科技数码</h6>
+                                        <p class="small text-muted mb-0">手机、电脑、科技、数码、评测、开箱、苹果、华为、小米、软件</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let keywordsChart = null;
+let topicsChart = null;
+let classificationChart = null;
+
+async function loadWordcloud() {
+    const loading = document.getElementById('wordcloud-loading');
+    const container = document.getElementById('wordcloud-container');
+    const image = document.getElementById('wordcloud-image');
+    
+    loading.style.display = 'block';
+    container.style.display = 'none';
+    
+    try {
+        const topN = document.getElementById('wordcloud-topn').value;
+        const response = await fetch(`/api/title/keywords/wordcloud?top_n=${topN}`);
+        const data = await response.json();
+        
+        if (data.wordcloud) {
+            image.src = data.wordcloud;
+            loading.style.display = 'none';
+            container.style.display = 'block';
+        } else {
+            throw new Error('生成词云失败');
+        }
+    } catch (error) {
+        console.error('加载词云失败:', error);
+        loading.innerHTML = `
+            <div class="alert alert-danger" role="alert">
+                词云生成失败: ${error.message}
+                <br><small>请确保已安装 wordcloud 和 jieba 库</small>
+            </div>
+        `;
+    }
+}
+
+async function loadKeywords() {
+    try {
+        const topN = document.getElementById('keywords-topn').value;
+        const response = await fetch(`/api/title/keywords?top_n=${topN}`);
+        const data = await response.json();
+        
+        renderKeywordsChart(data);
+        updateKeywordsList(data);
+        
+    } catch (error) {
+        console.error('加载关键词失败:', error);
+        document.getElementById('keywords-list').innerHTML = `
+            <div class="alert alert-danger">加载失败: ${error.message}</div>
+        `;
+    }
+}
+
+function renderKeywordsChart(data) {
+    const ctx = document.getElementById('keywords-chart').getContext('2d');
+    
+    if (keywordsChart) {
+        keywordsChart.destroy();
+    }
+    
+    const top20 = data.keywords.slice(0, 20).reverse();
+    
+    keywordsChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: top20.map(k => k.word),
+            datasets: [{
+                label: '出现次数',
+                data: top20.map(k => k.count),
+                backgroundColor: 'rgba(153, 102, 255, 0.7)',
+                borderColor: 'rgba(153, 102, 255, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                title: {
+                    display: true,
+                    text: 'Top 20 高频关键词'
+                }
+            },
+            scales: {
+                x: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+function updateKeywordsList(data) {
+    const list = document.getElementById('keywords-list');
+    
+    list.innerHTML = data.keywords.map((k, index) => `
+        <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+            <span>
+                <span class="badge bg-secondary me-2">${k.rank}</span>
+                <strong>${k.word}</strong>
+            </span>
+            <span class="badge bg-primary rounded-pill">${k.count}</span>
+        </div>
+    `).join('');
+}
+
+async function loadTopics() {
+    try {
+        const response = await fetch('/api/title/hot-topics');
+        const data = await response.json();
+        
+        renderTopicsChart(data);
+        updateTopicsList(data);
+        
+    } catch (error) {
+        console.error('加载热门话题失败:', error);
+    }
+}
+
+function renderTopicsChart(data) {
+    const ctx = document.getElementById('topics-chart').getContext('2d');
+    
+    if (topicsChart) {
+        topicsChart.destroy();
+    }
+    
+    const top10 = data.hot_topics.slice(0, 10).reverse();
+    
+    topicsChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: top10.map(t => t.topic),
+            datasets: [{
+                label: '出现次数',
+                data: top10.map(t => t.count),
+                backgroundColor: 'rgba(255, 159, 64, 0.7)',
+                borderColor: 'rgba(255, 159, 64, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                title: {
+                    display: true,
+                    text: 'Top 10 热门话题'
+                }
+            },
+            scales: {
+                x: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+function updateTopicsList(data) {
+    const list = document.getElementById('topics-list');
+    
+    if (data.hot_topics.length === 0) {
+        list.innerHTML = `
+            <div class="alert alert-info">
+                未发现 #话题# 形式的内容
+            </div>
+        `;
+        return;
+    }
+    
+    list.innerHTML = data.hot_topics.slice(0, 15).map((t, index) => `
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+            <span>
+                <span class="badge ${index < 3 ? 'bg-warning' : 'bg-secondary'} me-2">${t.rank}</span>
+                <span class="text-primary">${t.topic}</span>
+            </span>
+            <span class="badge bg-info rounded-pill">${t.count}</span>
+        </div>
+    `).join('');
+}
+
+async function loadClassification() {
+    try {
+        const response = await fetch('/api/title/classification/chart');
+        const data = await response.json();
+        
+        renderClassificationChart(data);
+        updateClassificationStats(data);
+        
+    } catch (error) {
+        console.error('加载分类数据失败:', error);
+    }
+}
+
+function renderClassificationChart(data) {
+    const ctx = document.getElementById('classification-chart').getContext('2d');
+    
+    if (classificationChart) {
+        classificationChart.destroy();
+    }
+    
+    classificationChart = new Chart(ctx, {
+        type: 'pie',
+        data: {
+            labels: data.labels,
+            datasets: [{
+                data: data.counts,
+                backgroundColor: [
+                    'rgba(255, 99, 132, 0.7)',
+                    'rgba(54, 162, 235, 0.7)',
+                    'rgba(255, 206, 86, 0.7)',
+                    'rgba(75, 192, 192, 0.7)',
+                    'rgba(153, 102, 255, 0.7)',
+                    'rgba(255, 159, 64, 0.7)',
+                    'rgba(199, 199, 199, 0.7)',
+                    'rgba(83, 102, 255, 0.7)',
+                    'rgba(255, 99, 255, 0.7)',
+                    'rgba(75, 192, 75, 0.7)',
+                    'rgba(128, 128, 128, 0.7)'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'right',
+                    labels: {
+                        boxWidth: 10,
+                        font: {
+                            size: 10
+                        }
+                    }
+                },
+                title: {
+                    display: true,
+                    text: '标题分类分布'
+                }
+            }
+        }
+    });
+}
+
+function updateClassificationStats(data) {
+    const stats = document.getElementById('classification-stats');
+    
+    stats.innerHTML = `
+        <div class="table-responsive">
+            <table class="table table-sm table-hover">
+                <thead>
+                    <tr>
+                        <th>分类</th>
+                        <th>数量</th>
+                        <th>占比</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${data.labels.map((label, index) => `
+                        <tr>
+                            <td><strong>${label}</strong></td>
+                            <td>${data.counts[index].toLocaleString()}</td>
+                            <td>${data.percentages[index]}%</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+                <tfoot>
+                    <tr class="table-active">
+                        <td><strong>总计</strong></td>
+                        <td><strong>${data.total.toLocaleString()}</strong></td>
+                        <td><strong>100%</strong></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    `;
+}
+
+document.getElementById('refresh-wordcloud').addEventListener('click', loadWordcloud);
+document.getElementById('wordcloud-topn').addEventListener('change', loadWordcloud);
+document.getElementById('keywords-topn').addEventListener('change', loadKeywords);
+
+const triggerTabList = document.querySelectorAll('#analysisTabs button[data-bs-toggle="tab"]');
+triggerTabList.forEach(triggerEl => {
+    triggerEl.addEventListener('shown.bs.tab', function (event) {
+        const targetId = event.target.getAttribute('data-bs-target');
+        
+        if (targetId === '#wordcloud') {
+            loadWordcloud();
+        } else if (targetId === '#keywords') {
+            loadKeywords();
+        } else if (targetId === '#topics') {
+            loadTopics();
+        } else if (targetId === '#classification') {
+            loadClassification();
+        }
+    });
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadWordcloud();
+});
+</script>
+{% endblock %}
